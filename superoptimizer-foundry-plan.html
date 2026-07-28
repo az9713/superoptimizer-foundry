@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superoptimizer Foundry — Plan</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1a1a1a; --muted: #5a5a5a; --rule: #ddd8cf;
+    --accent: #7a3b00; --code-bg: #f2efe8; --card: #fff;
+    --good: #2b6a3f; --warn: #8a5a00; --bad: #8a2b2b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14140f; --fg: #e8e4dc; --muted: #a09a90; --rule: #33322c;
+      --accent: #e0a060; --code-bg: #1d1d17; --card: #1a1a14;
+      --good: #7fc494; --warn: #d8ad5a; --bad: #e08a8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 1.25rem 5rem;
+    background: var(--bg); color: var(--fg);
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-size: 17px; line-height: 1.62;
+  }
+  .wrap { max-width: 46rem; margin: 0 auto; }
+  header { padding: 3.5rem 0 1.5rem; border-bottom: 2px solid var(--rule); margin-bottom: 2rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 1.05rem; margin: 0 0 1rem; }
+  .meta { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .78rem;
+          color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  h2 { font-size: 1.3rem; margin: 2.75rem 0 .75rem; padding-top: 1.25rem;
+       border-top: 1px solid var(--rule); letter-spacing: -.01em; }
+  h3 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; color: var(--accent); }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem; padding-left: 1.4rem; }
+  li { margin-bottom: .5rem; }
+  code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .87em;
+         background: var(--code-bg); padding: .12em .35em; border-radius: 3px; }
+  pre { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 5px;
+        padding: 1rem 1.1rem; overflow-x: auto; font-family: ui-monospace, "SF Mono", Consolas, monospace;
+        font-size: .84rem; line-height: 1.55; margin: 0 0 1.25rem; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .note { background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--accent);
+          border-radius: 0 5px 5px 0; padding: .9rem 1.1rem; margin: 0 0 1.25rem; }
+  .note .lbl { font-family: ui-monospace, Consolas, monospace; font-size: .7rem;
+               text-transform: uppercase; letter-spacing: .1em; color: var(--accent);
+               display: block; margin-bottom: .35rem; }
+  .risk { border-left-color: var(--bad); }
+  .risk .lbl { color: var(--bad); }
+  .risk-defense { border-left-color: var(--good); }
+  .risk-defense .lbl { color: var(--good); }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 1.35rem; font-size: .93rem; }
+  caption { caption-side: top; text-align: left; color: var(--muted); font-size: .85rem;
+            padding-bottom: .5rem; font-style: italic; }
+  th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: ui-monospace, Consolas, monospace; font-size: .72rem; text-transform: uppercase;
+       letter-spacing: .07em; color: var(--muted); font-weight: normal; }
+  .scroll { overflow-x: auto; }
+  .tag { display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: .68rem;
+         text-transform: uppercase; letter-spacing: .07em; padding: .12em .5em; border-radius: 3px;
+         border: 1px solid currentColor; vertical-align: .12em; }
+  .t-plan  { color: var(--warn); }
+  .t-good  { color: var(--good); }
+  .t-bad   { color: var(--bad); }
+  footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 2px solid var(--rule);
+           color: var(--muted); font-size: .87rem; }
+  .lead { font-size: 1.08rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Superoptimizer Foundry</h1>
+  <p class="sub">Searching for the shortest possible instruction sequences — with a machine that can prove when we've found one.</p>
+  <p class="meta">Plan · 2026-07-28 · <span class="tag t-plan">Nothing built yet</span></p>
+</header>
+
+<p class="lead">This document is the plan only. No code has been written and no agents have been
+run. It describes what would be built, what could go wrong, and what result to expect —
+including the case where we find nothing new.</p>
+
+<h2>1. What the project actually does</h2>
+
+<p>Computers do small jobs constantly: take the absolute value of a number, count how many
+1-bits it contains, add two numbers without letting the result wrap around. Each of these can
+be written as a short list of machine instructions. The question this project asks is simple to
+state and hard to answer: <strong>for a given job, what is the shortest possible list?</strong></p>
+
+<p>Here is a real example — absolute value on an 8-bit number, the best-known published version,
+which takes three instructions:</p>
+
+<div class="scroll">
+<pre><code>t0 = sar  x,  7     ; copy the sign bit across all 8 bits:
+                    ;   0x00 if x is positive, 0xFF if x is negative
+t1 = xor  x,  t0    ; flip every bit — but only when x was negative
+t2 = sub  t1, t0    ; subtract 0xFF (which is -1), i.e. add 1
+ret t2</code></pre>
+</div>
+
+<p>Walk it through by hand. If x = 5 (<code>0x05</code>), the first step gives <code>0x00</code>,
+and the next two steps change nothing — out comes 5. If x = −5 (<code>0xFB</code> in two's
+complement), the first step gives <code>0xFF</code>, the flip gives <code>0x04</code>, and
+subtracting −1 adds one to give <code>0x05</code> — out comes 5. Both correct, in three
+instructions and no branches.</p>
+
+<p>Could it be done in two? In one? Nobody generally knows, for most such jobs. That is the
+gap this project attacks.</p>
+
+<h3>Two search methods, deliberately paired</h3>
+
+<ul>
+  <li><strong>Exhaustive enumeration.</strong> Mechanically try <em>every</em> possible program
+  up to some short length. It is slow and it runs out of steam quickly, but when it finishes it
+  has established a fact, not an opinion: either it found the shortest program, or it proved
+  that no program that short exists.</li>
+  <li><strong>Language-model agents.</strong> Propose candidate sequences by reasoning about the
+  bit tricks involved. This reaches far beyond the length where enumeration dies, but on its own
+  it can only ever say "here is something that seems to work."</li>
+</ul>
+
+<p>Neither alone is enough. Enumeration proves things but can't reach far. Agents reach far but
+prove nothing. Used together, enumeration establishes a certified floor and the agents explore
+above it.</p>
+
+<h2>2. Why this cannot come back empty-handed</h2>
+
+<p>This is the main reason the project is worth the budget, so it's worth being precise about.</p>
+
+<p>Suppose the agents run for a full day and never beat that three-instruction absolute value.
+That sounds like failure. But if enumeration has meanwhile checked every one- and two-instruction
+program and found that none of them compute absolute value, then we have not "failed to beat the
+baseline." <strong>We have proved the published sequence is optimal</strong> for this instruction
+set. That is a stronger and more durable statement than a win on some obscure operation would be.</p>
+
+<div class="note">
+  <span class="lbl">The shape of it</span>
+  Every target ends in one of two places: a shorter sequence than anyone has published, or a proof
+  that no shorter sequence exists. Both are real results. The only way to end with nothing is for
+  the measuring apparatus itself to be wrong — which is what Phase 0 and the calibration gate in
+  Section 6 exist to catch.
+</div>
+
+<h3>What is actually new here</h3>
+
+<p>Honesty about provenance: searching for optimal instruction sequences is not a new idea. It
+dates to Massalin in 1987, and the technique of feeding failures back into a synthesizer as
+counterexamples is well established in the program-synthesis literature. The new parts are
+narrow and specific: using a language model as the thing that proposes candidates inside that
+loop, and pairing it with an enumeration floor so that the model's reach and the enumerator's
+certainty are combined rather than used separately. The final report will say exactly this,
+rather than implying the whole approach is novel.</p>
+
+<h2>3. The oracle — the part everything depends on</h2>
+
+<p>A proposed sequence is checked by running it against a trusted reference version across
+<strong>every possible input</strong>. Not a random sample — all of them.</p>
+
+<p>This is affordable because the inputs are deliberately small. An operation on two 8-bit
+numbers has 65,536 possible input pairs. An operation on one 16-bit number also has 65,536.
+Comparing two arrays of 65,536 values in numpy takes microseconds. So the check is not a test
+suite that might miss a case; it is a complete examination of the entire space of cases.</p>
+
+<p>There is no sampling, no solver whose correctness must be assumed, and no human judgment
+anywhere in the loop. The candidate is either exactly right on every input, or the oracle hands
+back a specific input where it goes wrong.</p>
+
+<h3>Why the counterexample matters more than the verdict</h3>
+
+<p>A rejection doesn't come back as "wrong." It comes back as a precise fact the agent can
+reason about. Suppose an agent proposed the absolute-value sequence above but used a
+<em>logical</em> right shift (<code>shr</code>, which feeds in zeros) instead of an
+<em>arithmetic</em> one (<code>sar</code>, which feeds in copies of the sign bit). The oracle
+would reply:</p>
+
+<div class="scroll">
+<pre><code>FAIL  126 of 256 inputs disagree
+      first divergence at x = 0x82 (130)   got 0x82 (130)   expected 0x7E (126)
+      also wrong at x = 0xFB (-5)          got 0xF9 (249)   expected 0x05 (5)</code></pre>
+</div>
+
+<div class="note">
+  <span class="lbl">This example was itself corrected by the oracle</span>
+  An earlier draft of this document asserted that 128 of the 256 inputs would fail — half of
+  them, which is the obvious guess, since the bug only affects negative numbers. Running the
+  actual check says <strong>126</strong>. Inputs 128 and 129 give the right answer by pure
+  coincidence, because the broken expression happens to agree with the correct one at exactly
+  those two points.
+  <p style="margin:.6rem 0 0">The estimate was wrong by two, sounded entirely reasonable, and was
+  caught in seconds by the same machinery this project is built on. It is a small demonstration
+  of the whole argument: plausible reasoning about bit patterns is unreliable in precisely the
+  way exhaustive checking is not.</p>
+</div>
+
+<p>That is enough for the agent to locate its own mistake and revise. Round after round of this
+is where the bulk of the token budget is spent, and it is spent productively, because every round
+is anchored to a hard fact rather than to a guess about whether the last attempt looked
+plausible.</p>
+
+<h3>Who checks the checker</h3>
+
+<p>The oracle is the trust root, so a bug in it silently invalidates everything downstream. Two
+precautions:</p>
+
+<ul>
+  <li>The reference implementations are written by hand from the plain-English description,
+  independently of anything an agent produces, and each is cross-checked against a deliberately
+  naive version. The reference for population count, for instance, is checked against Python's
+  <code>bin(x).count('1')</code> — obviously correct, hopelessly slow, and therefore a perfect
+  yardstick.</li>
+  <li>The evaluator that executes candidate instructions gets its own test suite, written and
+  passing before a single agent runs.</li>
+</ul>
+
+<h3>Does an answer at 8 bits hold at 64?</h3>
+
+<p>Not automatically, and this is a subtle way to publish something false. A sequence can be
+optimal at 8 bits precisely because it exploits the number being 8 bits wide, and then break on
+a real 64-bit machine.</p>
+
+<p>So every surviving sequence is re-verified exhaustively at 16 bits, and at 32 bits by
+comparing across the full space of roughly 4.3 billion inputs in chunks — about 30 seconds of
+numpy, which is cheap insurance. Anything that passes at 8 bits but fails at 32 gets labelled
+width-specific rather than quietly promoted to a general result.</p>
+
+<h2>4. Three ways to produce a fake result</h2>
+
+<p>These are the realistic failure modes. Each is named now, with its defense, because
+discovering them during the writeup would be too late.</p>
+
+<div class="note risk">
+  <span class="lbl">Risk 1 — free constants</span>
+  If the instruction set lets a sequence use any large constant at no cost, then tricks like
+  "multiply by a magic number" become free and beat everything. But on a real processor that
+  constant has to be loaded first, which costs an instruction. A superoptimizer with free
+  constants produces impressive nonsense.
+</div>
+<div class="note risk-defense">
+  <span class="lbl">Defense</span>
+  Constants either cost an instruction, or are restricted to values small enough to be embedded
+  directly in an instruction. Whichever rule is chosen is fixed in the spec before any search
+  runs, and stated plainly in the report.
+</div>
+
+<div class="note risk">
+  <span class="lbl">Risk 2 — undefined shift behavior</span>
+  Shifting a value by more than its own bit width is genuinely ambiguous across real hardware:
+  x86 wraps the shift amount around, ARM does not, and the C standard declines to define it at
+  all. If the spec leaves this open, a candidate can "win" by exploiting whatever the evaluator
+  happens to do — and that sequence would misbehave on real hardware.
+</div>
+<div class="note risk-defense">
+  <span class="lbl">Defense</span>
+  The behavior is pinned explicitly in the spec, covered by the evaluator's test suite, and
+  documented in the report so a reader knows which machine the result applies to.
+</div>
+
+<div class="note risk">
+  <span class="lbl">Risk 3 — a sandbagged baseline</span>
+  The most likely failure and the most damaging one. If the sequence we compare against is
+  written from memory and that memory is one instruction worse than the published version, then
+  every "we beat the published result" claim is false.
+</div>
+<div class="note risk-defense">
+  <span class="lbl">Defense — three layers</span>
+  <ul>
+    <li>An agent with web search retrieves the actual published sequences with citations, rather
+    than anyone reconstructing them from recall.</li>
+    <li>Enumeration independently establishes the true optimum at short lengths, which bounds any
+    baseline claim regardless of what was remembered.</li>
+    <li>The scarce Opus budget is spent specifically on auditing each "we won" claim.</li>
+  </ul>
+  <p style="margin-bottom:0"><strong>Why the third layer is weaker than it looks:</strong> one
+  model auditing another is not a fully independent check. Both were trained on overlapping
+  material, so both can hold the <em>same</em> wrong memory of what the published sequence is
+  and agree with each other while being wrong together. That is why the first layer is the
+  load-bearing one: a baseline must come from a retrieved document quoted word for word, never
+  from any model's recall. This reduces the risk without eliminating it, since retrieval can
+  still fetch the wrong page.</p>
+</div>
+
+<p>That last point is a deliberate change from how the previous proof project spent its expensive
+model. There, Opus ran skeptic panels because proofs need judgment. Here the oracle settles
+correctness mechanically, so there is nothing for a skeptic to refute — which frees the expensive
+model to check the one thing machines can't: whether we are comparing against the right thing at
+all.</p>
+
+<h2>5. Measuring cost honestly</h2>
+
+<p>Instruction count is the headline number, but it is a weak stand-in for speed. Modern
+processors run independent instructions at the same time. A five-instruction sequence where each
+step needs the previous one's answer takes five steps of real time. A six-instruction sequence
+arranged so that several steps run in parallel might finish in three. The longer program is
+faster.</p>
+
+<p>So every sequence is reported with three numbers:</p>
+
+<table>
+  <caption>Each sequence carries all three; where they disagree, the report shows the tradeoff instead of picking a winner.</caption>
+  <tr><th>Measure</th><th>What it means</th><th>Why it alone is not enough</th></tr>
+  <tr>
+    <td>Instruction count</td>
+    <td>How many instructions in the list.</td>
+    <td>Ignores that instructions can overlap in time.</td>
+  </tr>
+  <tr>
+    <td>Dependency depth</td>
+    <td>The longest chain of steps that must happen strictly in order.</td>
+    <td>Ignores that more instructions still cost energy and space.</td>
+  </tr>
+  <tr>
+    <td>Weighted cost</td>
+    <td>Instruction count where slow operations (multiply) count more than fast ones (add).</td>
+    <td>The weights are a model, not a measurement of your actual chip.</td>
+  </tr>
+</table>
+
+<p>Reporting all three prevents the most tempting form of self-deception: choosing, after the
+fact, whichever measure happens to make the result look like a win.</p>
+
+<h2>6. The five phases</h2>
+
+<h3>Phase 0 — build the apparatus <span class="tag t-plan">single author · 1–2 hours</span></h3>
+
+<p>The instruction-set spec, the evaluator, the exhaustive oracle, the enumerator, the cost model,
+about 25 reference implementations, and the evaluator's own test suite. Roughly 400–600 lines of
+Python, needing nothing beyond numpy.</p>
+
+<p>Nothing else starts until this is finished and self-checking, because every later phase depends
+on it being right. It is written by one author in one pass rather than split across parallel
+agents — the reason is in Section 11.</p>
+
+<p>One deliberate exception: the reference implementations are written <em>three times
+independently</em> and cross-checked against each other. That check is described in Section 11,
+and it is the only part of Phase 0 that is better done in parallel.</p>
+
+<h3>Phase 1 — the certified floor <span class="tag t-plan">pure computation · runs unattended</span></h3>
+
+<p>Enumerate every possible program up to length 4 for each target. Done naively this is far too
+many programs to finish, so it needs two standard prunings:</p>
+
+<ul>
+  <li>Discard programs that are the same as one already seen apart from swapping the order of
+  operands where order doesn't matter (adding a to b is the same as adding b to a).</li>
+  <li>The trick that makes it actually tractable: discard any program whose output across all
+  inputs exactly matches a program already kept. If two programs agree on every possible input,
+  they are interchangeable everywhere, so keeping both is wasted work. This is the same pruning
+  classic peephole superoptimizers use, and it collapses the search space enormously.</li>
+</ul>
+
+<p>Output: for every target, either a proved shortest program or a proved lower bound on how
+short one could be.</p>
+
+<h3>Phase 2 — the agent frontier <span class="tag t-plan">the token sink · runs overnight</span></h3>
+
+<p>This phase contains the single most important architectural decision in the plan:
+<strong>the agents run the oracle themselves.</strong></p>
+
+<p>Each agent receives a target, the spec, the best sequence found so far, and a verification
+script it can run directly. It then loops inside its own context — propose, verify, read the
+counterexample, revise — dozens of times before reporting anything back. That autonomous inner
+loop is where budget converts into actual search. Sending every single candidate back to a central
+coordinator would waste most of the tokens on transport.</p>
+
+<p>Agents are deliberately given <em>different</em> starting angles rather than being run
+identically: "eliminate the multiply," "aim for dependency depth 3," "exploit the repeating
+<code>0x0101…</code> constant pattern," "start from the length-4 program enumeration proved
+optimal and extend it." Ten identical agents explore one region of the space; ten differently
+primed agents explore ten.</p>
+
+<p>The phase stops when no target has improved for two consecutive rounds. On this machine
+(12 cores) the workflow runs 10 agents at a time.</p>
+
+<div class="note">
+  <span class="lbl">Trust boundary — do not skip</span>
+  An agent's claim that its sequence passed is never accepted at face value. Every harvested
+  sequence is re-verified from scratch, in a clean process, at collection time. This costs
+  almost nothing and is the entire difference between a <em>verified</em> result and a
+  <em>reported</em> one.
+</div>
+
+<h3>Phase 3 — audit <span class="tag t-plan">Opus · 20–40 calls, capped</span></h3>
+
+<p>Opus checks the four things the oracle structurally cannot:</p>
+
+<ol>
+  <li>Does each reference implementation actually compute the operation its description claims?</li>
+  <li>Is the published baseline we're comparing against genuinely the best published one?</li>
+  <li>Is the cost model charging honestly, or does it flatter our results?</li>
+  <li>Does each individual "we beat the baseline" claim survive direct scrutiny?</li>
+</ol>
+
+<p>Question 2 is run as a spread of agents searching <em>different sources</em> rather than one
+agent searching harder — the reasoning is in Section 11.</p>
+
+<h3>Phase 4 — assembly, then stop <span class="tag t-plan">Sonnet · ends staged, not pushed</span></h3>
+
+<p>A single self-contained results page in the established house style: hand-set markup, no
+external scripts or resources. Ties and losses appear in the same table as wins, not in a
+footnote.</p>
+
+<p>The run then <strong>stops with the commit staged and unpushed.</strong> Publishing is the one
+step a person makes, for reasons set out in Section 10.</p>
+
+<h2>7. What we search for</h2>
+
+<p>About 25 targets in three tiers, with honestly different expectations for each.</p>
+
+<table>
+  <caption>The tiers exist to separate calibration from discovery. Confusing the two is how projects like this fool themselves.</caption>
+  <tr><th>Tier</th><th>Examples</th><th>Expectation</th></tr>
+  <tr>
+    <td><strong>Calibration</strong></td>
+    <td>absolute value, sign, minimum, maximum, parity, isolate the lowest set bit, round up to a power of two</td>
+    <td>Expect to tie. These are heavily studied and near-optimal already. Their real job is to
+    test the harness: if the agents cannot even <em>match</em> known-optimal results here, the
+    apparatus is broken and the correct move is to stop and fix it, not to press on.</td>
+  </tr>
+  <tr>
+    <td><strong>Medium</strong></td>
+    <td>saturating add and subtract, average without overflow, count leading zeros, reverse bytes,
+    reverse bits, sign-extend from a variable position</td>
+    <td>Genuinely uncertain. Well studied but with more room in the search space.</td>
+  </tr>
+  <tr>
+    <td><strong>Obscure</strong></td>
+    <td>division and remainder by specific small constants, Gray code conversion, multi-bit tests
+    such as "is exactly one of these three bits set," clamping to a range, "is this a multiple of 5"</td>
+    <td>Where something genuinely new most plausibly lives — for the mundane reason that nobody
+    has published a table for them. Not because they are hard, but because there was never a
+    reason to bother.</td>
+  </tr>
+</table>
+
+<h2>8. A prediction, committed in advance</h2>
+
+<p>Writing the expected outcome down <em>before</em> running is what makes the eventual report
+scoreable rather than a story fitted to whatever happened.</p>
+
+<ul>
+  <li>Ties on roughly 80% of the calibration tier.</li>
+  <li>Proved optimality established for every target at length 4 or shorter.</li>
+  <li>Wins on somewhere between two and five obscure targets.</li>
+</ul>
+
+<p>If it wins on zero, the report says so plainly and leads with the optimality proofs instead.</p>
+
+<div class="note risk">
+  <span class="lbl">Pre-committed against</span>
+  If nothing beats the baselines, <strong>do not loosen the cost model until something does.</strong>
+  Making constants free, or dropping the multiply penalty, would manufacture wins out of nothing.
+  That single move would make the entire output worthless, and it is exactly the move that will
+  feel reasonable at 3am on day two.
+</div>
+
+<h2>9. Budget and model routing</h2>
+
+<p>Current state: 18% of the weekly pool remains, 54% of the Fable pool, and roughly 1.5 days
+until reset. The weekly pool is the scarce one.</p>
+
+<table>
+  <tr><th>Model</th><th>Role</th><th>Draws from</th></tr>
+  <tr><td>Fable</td><td>All proposer agents — the bulk of the work</td><td>Fable pool (54%, the deep one)</td></tr>
+  <tr><td>Sonnet</td><td>Typesetting and assembly</td><td>Weekly pool (small share)</td></tr>
+  <tr><td>Opus</td><td>Phase 3 audit only, capped at 20–40 calls</td><td>Weekly pool (18%, rationed)</td></tr>
+</table>
+
+<p>This deliberately inverts the routing used on the previous proof project, where Opus did the
+heavy lifting. There, judgment was needed at every step. Here a mechanical oracle replaces the
+skeptic panels entirely, so the expensive model is only needed where machine checking genuinely
+cannot reach.</p>
+
+<p>The work is split across three or four sequential overnight runs rather than one large one, so
+that partial results survive a stall and there is a checkpoint between phases. Following the
+lessons already recorded from the previous run: background workflows, resume from the journal
+cache by run ID, and intervene at about 30 minutes of journal silence rather than reacting to
+flat progress counters.</p>
+
+<h2>10. Running it unattended</h2>
+
+<p>Everything above quietly assumes a person is sitting in the session watching. This section
+removes that assumption — and identifies the one place where it cannot be removed.</p>
+
+<p class="lead"><strong>Everything through Phase 3 can run with nobody watching. The publish step
+cannot.</strong></p>
+
+<table>
+  <caption>Autonomy by phase. Only the final step needs a person.</caption>
+  <tr><th>Phase</th><th>Unattended?</th><th>Why</th></tr>
+  <tr><td>0 — build apparatus</td><td>Yes</td><td>Code with a test suite; the tests pass or they don't</td></tr>
+  <tr><td>1 — enumeration</td><td>Yes, completely</td><td>Pure computation, with no model in the loop at all</td></tr>
+  <tr><td>2 — agent frontier</td><td>Yes</td><td>The oracle, the re-verification, and the stop condition are all mechanical</td></tr>
+  <tr><td>3 — audit</td><td>Yes, but its output is a judgment</td><td>Nothing mechanically checks the auditor</td></tr>
+  <tr><td>4 — assembly</td><td>Yes</td><td>Templating</td></tr>
+  <tr><td>4 — <strong>publish</strong></td><td><span class="tag t-bad">No</span></td><td>Outward-facing and hard to reverse. A false novelty claim published under a real name is not undone by deleting it</td></tr>
+</table>
+
+<h3>Why that is the only gate</h3>
+
+<div class="note">
+  <span class="lbl">The one-sentence version</span>
+  The oracle proves <strong>internal consistency</strong> perfectly, and <strong>external
+  validity</strong> not at all.
+</div>
+
+<p>Every check described in this plan lives <em>inside</em> the system: does this sequence match
+that reference, does this program use fewer instructions than that one. Those checks are airtight,
+which is exactly why so much of the work can run without supervision.</p>
+
+<p>But some failures live at the boundary between the system and the world, and no amount of
+internal checking reaches them:</p>
+
+<ul>
+  <li><strong>A wrong reference implementation.</strong> If the hand-written reference for an
+  operation encodes a misunderstanding, the oracle will cheerfully prove that a candidate matches
+  it across all 65,536 inputs — perfect verification of the wrong thing. From inside the system
+  nothing <em>is</em> wrong, so nothing can detect it.</li>
+  <li><strong>A baseline that isn't really the state of the art</strong> (Risk 3 in Section 4).
+  Enumeration bounds this rigorously, but only up to length 4. Above that, the comparison rests
+  entirely on having retrieved the right published sequence.</li>
+  <li><strong>An unrealistic instruction set</strong> (Risks 1 and 2 in Section 4). If the modelled
+  machine doesn't correspond to real hardware, every result is internally valid and externally
+  worthless.</li>
+  <li><strong>Novelty claims.</strong> "Nobody has published this before" cannot be established by
+  local computation at all, and an empty search result is weak evidence.</li>
+</ul>
+
+<p>These are all the same shape. The mechanical parts of the project are genuinely trustworthy;
+the untrustworthy parts are precisely the ones that connect the results to reality.</p>
+
+<h3>Four pieces that have to be built</h3>
+
+<p>To run unsupervised in practice rather than merely in principle, four things are needed that
+the plan above does not yet contain.</p>
+
+<ol>
+  <li><strong>A watchdog.</strong> Section 9 says to intervene at about 30 minutes of journal
+  silence — but a person is currently the one doing the noticing. Unattended, that becomes a
+  monitor which detects the stall, stops the wedged workflow, and resumes it from its journal
+  cache using the same run identifier. Roughly a dozen lines.</li>
+  <li><strong>Time caps on Phase 1.</strong> Enumeration with weaker-than-expected pruning could
+  run past the deadline. Each target gets a wall-clock budget and, on reaching it, returns
+  "proved this much before the cap" rather than running open-endedly.</li>
+  <li><strong>A budget guard.</strong> Stop launching new agents while enough budget remains to
+  harvest, re-verify, and write up — rather than dying mid-assembly with a night of search
+  unrecorded.</li>
+  <li><strong>A publish-blocked ending.</strong> The run finishes by building the results page
+  locally, printing the audit summary, and staging the commit <em>without</em> pushing it.</li>
+</ol>
+
+<h3>What the person decides</h3>
+
+<p>The checkpoint is small — a few minutes of attention on three questions, every one of which is
+about the world rather than about the system:</p>
+
+<ol>
+  <li>Do the "we beat the published baseline" claims deserve your name on them?</li>
+  <li>Does a sequence that passes at 8 bits but fails at 32 get published as a width-specific
+  curiosity, or dropped?</li>
+  <li>Is the modelled instruction set realistic enough that these results mean anything on
+  hardware you would actually run?</li>
+</ol>
+
+<p>These are surfaced together at the checkpoint rather than decided quietly mid-run.</p>
+
+<h2>11. How much of this should be run by many agents at once</h2>
+
+<p>There is a mode of working — running large fleets of agents in parallel, with redundant
+checking layered on top — that suits some projects enormously and others barely at all. This
+project is a mix, and the split is sharp enough to be worth setting out.</p>
+
+<p class="lead"><strong>Heavy parallelism is right for exactly one phase. It is useless in two,
+and harmful in two more.</strong> Fortunately the one phase where it fits is where nearly all the
+budget goes anyway.</p>
+
+<h3>The single idea behind the split</h3>
+
+<div class="note">
+  <span class="lbl">Why fleets exist</span>
+  The expensive machinery of large agent fleets is <strong>adversarial checking</strong> — send
+  out many searchers, have several skeptics try to knock down each result, keep what survives a
+  vote. That machinery exists for one reason: language-model output is unreliable, so it gets
+  cross-examined by other language models.
+</div>
+
+<p>This project deleted that problem in Section 3. Correctness is settled by running a candidate
+against every possible input and comparing the results. The oracle does perfectly, instantly and
+for free precisely what a panel of three skeptics does slowly, expensively and imperfectly.</p>
+
+<p>So the rule for this project is: <strong>take the fan-out, skip the voting.</strong></p>
+
+<p>This is the sharp contrast with the earlier proof work, where skeptic panels were exactly the
+right tool. A mathematical proof needs judgment, so you buy judgment in bulk and take the
+majority view. A three-instruction sequence for absolute value does not need judgment — it needs
+65,536 comparisons. Same machine, same harness, opposite economics.</p>
+
+<table>
+  <caption>Where parallel fleets help, do nothing, or actively hurt.</caption>
+  <tr><th>Phase</th><th>Fleet?</th><th>Reasoning</th></tr>
+  <tr>
+    <td>0 — build apparatus</td>
+    <td><span class="tag t-bad">Harmful</span></td>
+    <td>One tightly coupled artifact — see below</td>
+  </tr>
+  <tr>
+    <td>1 — enumeration</td>
+    <td><span class="tag t-bad">Pointless</span></td>
+    <td>No agents are involved at all. The parallelism that matters here is 12 processor cores, not 12 language models. Sending agents to run a brute-force loop would be pure waste</td>
+  </tr>
+  <tr>
+    <td>2 — agent frontier</td>
+    <td><span class="tag t-good">Ideal</span></td>
+    <td>An open-ended search whose results are verified for free. More parallel exploration converts directly into better answers</td>
+  </tr>
+  <tr>
+    <td>3 — audit</td>
+    <td><span class="tag t-plan">Weak</span></td>
+    <td>More voters don't fix this particular problem — see below</td>
+  </tr>
+  <tr>
+    <td>4 — assembly</td>
+    <td><span class="tag t-bad">Harmful</span></td>
+    <td>There is already a scar from this one — see below</td>
+  </tr>
+</table>
+
+<h3>Where splitting the work makes it worse</h3>
+
+<p><strong>Phase 0 is the trust root, and it is a single interlocking artifact.</strong> The
+evaluator, the oracle, the enumerator and the reference implementations must agree
+<em>exactly</em> on the fine print: whether a shift amount wraps around, whether constants cost an
+instruction, how values get truncated to width. Independent agents writing separate pieces produce
+subtly different answers to those questions — one agent's evaluator wraps the shift amount, another
+agent's reference doesn't. Each piece is reasonable on its own; together they are poison. And the
+inconsistency is close to invisible downstream, because everything still runs and still reports
+success.</p>
+
+<p><strong>Phase 4 has a documented failure already.</strong> The pinned typesetting rules for the
+earlier project record what happened when nineteen typesetters worked in parallel on one page: each
+independently invented its own dark-mode styling, producing 171 conflicting rules that rendered the
+page invisible. That is the canonical example of splitting a task that needs one coherent voice.
+One typesetter.</p>
+
+<h3>Two things a fleet genuinely adds</h3>
+
+<p>Fairness demands the other side. Neither of these is about speed.</p>
+
+<ol>
+  <li><strong>Reference implementations written three times over.</strong> Have three agents
+  independently write the reference for each operation from the plain-English description, then run
+  all three against each other across the whole input space. If they disagree, the description is
+  ambiguous and needs fixing before anything else proceeds.
+  <p style="margin:.6rem 0 0">This is worth real budget, because it converts the <em>worst</em>
+  silent failure listed in Section 10 — a wrong reference that the oracle then flawlessly verifies
+  candidates against — from a matter of human judgment into something caught mechanically. The
+  oracle ends up checking itself.</p></li>
+
+  <li><strong>Baseline hunting from several directions at once.</strong> Finding the genuinely best
+  published sequence is a discovery problem where a single angle of search underperforms. Separate
+  agents working through different sources — the standard bit-manipulation references, compiler
+  source code, the chess-programming literature, academic papers — will collectively surface things
+  that one agent searching harder will not.</li>
+</ol>
+
+<p>Note what these two have in common: both attack <strong>external validity</strong>, the thing
+Section 10 identifies as the one weakness the oracle cannot touch. That is the correct place to
+spend redundancy.</p>
+
+<h3>Why more auditors don't help much</h3>
+
+<p>This follows directly from the caveat in Section 4. Three expensive agents agreeing that a
+baseline is correct is barely stronger evidence than one, because they do not fail independently —
+overlapping training material means they can share the same wrong memory and agree with each other
+confidently while both being wrong.</p>
+
+<p>Majority voting only works when the voters make <em>different</em> mistakes. The remedy for
+baseline accuracy is retrieving a document and quoting it, not adding voters. Extra agents here buy
+the appearance of rigor rather than rigor itself.</p>
+
+<h3>The budget tension, stated plainly</h3>
+
+<p>The standing posture of heavy-fleet mode is "be exhaustive; cost is not a constraint." The
+actual constraint here is hard: 18% of the weekly pool, 54% of the Fable pool, and a reset in about
+a day and a half. Those two things do not fully reconcile.</p>
+
+<p>The resolution is not to run less. It is to ensure every token spent on parallelism buys
+<em>search</em> rather than <em>ceremony</em>. Phase 2 fan-out buys search. Phase 3 voting panels
+buy ceremony. Phase 0 fan-out buys a subtle and well-hidden bug.</p>
+
+<h3>One structural detail</h3>
+
+<p>Phase 2 agents should return their candidate sequences as structured data and write no files at
+all. They read a verification script and hand back text. With nothing to collide over, they need no
+isolated copies of the workspace — which saves setup time and disk for every agent in the fleet.</p>
+
+<h2>12. Machine-specific traps already known</h2>
+
+<p>These are carried forward from previous sessions on this machine rather than rediscovered:</p>
+
+<ul>
+  <li><strong>Batch the verification.</strong> Process startup under Git Bash is roughly 100×
+  slower than on Linux. This workload involves thousands of checks, so verification must happen
+  inside single long-lived Python processes, never one process launched per candidate.</li>
+  <li><strong>Run Python from script files</strong>, not <code>python -c</code> with an inline
+  Windows path — a backslash followed by <code>U</code> in a path is read as a unicode escape and
+  throws a syntax error.</li>
+  <li><strong>Set <code>PYTHONIOENCODING=utf-8</code></strong> or printing non-ASCII characters
+  fails on the default Windows codepage.</li>
+  <li><strong>Sanitize before publishing</strong> — no local file paths, usernames, machine names,
+  or session identifiers anywhere in the output.</li>
+  <li><strong>Delete nothing.</strong> Standing rule.</li>
+</ul>
+
+<p>Environment confirmed for this plan: Python 3.13.5, numpy 2.2.6, 12 cores.</p>
+
+<h2>13. When to stop</h2>
+
+<p>One scenario changes the project rather than ending it. If Phase 1 enumeration proves the
+published baselines are already optimal at every length the agents can realistically reach, then
+the project converts from "find better sequences" into "prove the textbook optimal."</p>
+
+<p>That is a perfectly good outcome, but it is a different deliverable, and the right response is
+to flag the change and re-aim — not to keep grinding Phase 2 in search of wins that have already
+been proved not to exist.</p>
+
+<footer>
+  <p><strong>Status: plan only.</strong> No code written, no agents run, no budget spent beyond
+  writing this document. Phase 0 begins on request.</p>
+  <p>Designed to run start to finish without supervision, ending at a staged, unpushed commit —
+  one human decision, described in Section 10.</p>
+</footer>
+
+</div>
+</body>
+</html>

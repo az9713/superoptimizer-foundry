@@ -22,6 +22,15 @@ Enumeration proves things but cannot reach far. Agents reach far but prove
 nothing. Together, enumeration sets a certified floor and the agents explore
 above it.
 
+## Documents
+
+* [`CONTEXT.md`](CONTEXT.md) — full project context: objective, implementation,
+  results and how to interpret them, outstanding issues.
+* [`superoptimizer-foundry-plan.html`](superoptimizer-foundry-plan.html) — the
+  original plan: phases, the three ways to fake a result, autonomy analysis.
+* [`SPEC.md`](SPEC.md) — the pinned instruction set every claim is relative to.
+* [`HANDOFF.md`](HANDOFF.md) — live resume point for development.
+
 This is why the project cannot come back empty-handed. If the agents never beat
 a published sequence, but enumeration has proved nothing shorter exists, then
 the published sequence has been *proved optimal* — a stronger result than a win
