@@ -1,0 +1,27 @@
+Superoptimizer Foundry: Phase 1 and Phase 2 complete
+
+Exhaustive enumeration over 29 targets plus a 14-agent search fleet, with every
+result checked against a reference on the entire input domain rather than a
+sample.
+
+Phase 1: 7 targets minimal among tree-shaped programs, 22 impossibility floors
+at length 3, nothing capped.
+Phase 2: 12 of 14 agents returned (2 stalled and were stopped); all 12
+sequences survived independent re-verification in a clean process; 0 rejected;
+15-33 candidates tested per agent.
+
+Key finding: the two methods contradicted each other and the enumerator was
+wrong. It reported no is_pow2 program of length <= 3, but an agent found
+"sub x,1 / xor x,t0 / ult t0,t1" -- 3 instructions, correct on all 256 inputs,
+using only operations and constants inside the space enumeration had searched.
+Cause: pool entries are trees, so a reused intermediate is charged twice; the
+DAG costs 3 while its tree form costs 4, so it was filed at level 4 and never
+considered at level 3. Every impossibility claim is now restated as covering
+tree-shaped programs only.
+
+Also corrected: the plan document claimed a broken abs sequence fails on 128 of
+256 inputs. Exhaustive checking says 126 -- inputs 128 and 129 agree by
+coincidence.
+
+No claim of beating any published sequence is made. The baseline audit has not
+run, and until it does nothing here should be read as a novelty result.

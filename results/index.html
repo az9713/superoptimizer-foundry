@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superoptimizer Foundry &mdash; Results</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1a1a1a;--muted:#5a5a5a;--rule:#ddd8cf;--accent:#7a3b00;
+--code:#f2efe8;--good:#2b6a3f;--warn:#8a5a00;--bad:#8a2b2b;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14140f;--fg:#e8e4dc;--muted:#a09a90;
+--rule:#33322c;--accent:#e0a060;--code:#1d1d17;--good:#7fc494;--warn:#d8ad5a;
+--bad:#e08a8a;--card:#1a1a14}}
+*{box-sizing:border-box}
+body{margin:0;padding:0 1.25rem 5rem;background:var(--bg);color:var(--fg);
+font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-size:17px;line-height:1.6}
+.wrap{max-width:52rem;margin:0 auto}
+header{padding:3.5rem 0 1.5rem;border-bottom:2px solid var(--rule);margin-bottom:2rem}
+h1{font-size:2rem;margin:0 0 .5rem;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:1.05rem;margin:0 0 1rem}
+.meta{font-family:ui-monospace,Consolas,monospace;font-size:.75rem;color:var(--muted);
+text-transform:uppercase;letter-spacing:.08em}
+h2{font-size:1.3rem;margin:2.5rem 0 .75rem;padding-top:1.25rem;border-top:1px solid var(--rule)}
+p{margin:0 0 1rem}
+code,pre{font-family:ui-monospace,"SF Mono",Consolas,monospace}
+code{background:var(--code);padding:.12em .35em;border-radius:3px;font-size:.86em}
+pre{background:var(--code);border:1px solid var(--rule);border-radius:5px;padding:.8rem 1rem;
+overflow-x:auto;font-size:.82rem;line-height:1.5;margin:0 0 1rem}
+table{width:100%;border-collapse:collapse;margin:0 0 1.5rem;font-size:.9rem}
+caption{caption-side:top;text-align:left;color:var(--muted);font-size:.85rem;
+padding-bottom:.5rem;font-style:italic}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;text-transform:uppercase;
+letter-spacing:.06em;color:var(--muted);font-weight:normal}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:.66rem;
+text-transform:uppercase;letter-spacing:.06em;padding:.1em .45em;border-radius:3px;
+border:1px solid currentColor}
+.t-proved{color:var(--good)}.t-none{color:var(--warn)}.t-cap{color:var(--bad)}
+.note{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--accent);
+border-radius:0 5px 5px 0;padding:.85rem 1.05rem;margin:0 0 1.25rem}
+.note .lbl{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;text-transform:uppercase;
+letter-spacing:.09em;color:var(--accent);display:block;margin-bottom:.3rem}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+footer{margin-top:3rem;padding-top:1.25rem;border-top:2px solid var(--rule);
+color:var(--muted);font-size:.86rem}
+</style></head><body><div class="wrap">
+<header>
+<h1>Superoptimizer Foundry</h1>
+<p class="sub">Shortest instruction sequences, and proofs that nothing shorter exists.</p>
+<p class="meta">Phase 1 complete &middot; 29 targets &middot; 7 proved optimal &middot; 22 floors established</p>
+</header>
+
+<p>Every result on this page was checked by running the candidate against a reference
+implementation on <strong>every possible input</strong> &mdash; 256 combinations at 8 bits with one
+input, 65,536 with two. Not a sample. A sequence shown here is correct everywhere, or it would
+not be shown.</p>
+
+<div class="note">
+<span class="lbl">How to read the two kinds of enumeration result</span>
+<strong>Optimal</strong> means exhaustive search found a program of that length and nothing
+shorter. <strong>Floor</strong> means exhaustive search completed without finding anything up to
+the stated length. Both claims carry one essential restriction, described next.
+</div>
+
+<h2>The restriction that makes these claims weaker than they look</h2>
+
+<p>The enumerator stores every candidate as a <strong>tree</strong>, and charges a parent the
+cost of both its children plus one. That formula pays twice for a value used twice. Real programs
+are not trees &mdash; an intermediate computed once can be used many times, and such a program can
+be genuinely shorter than its tree form.</p>
+
+<p>So an empty search at length L proves only this:</p>
+
+<p style="margin-left:1.5rem"><em>no program of length &le; L exists in which every intermediate
+value is used at most once.</em></p>
+
+<p>It does <strong>not</strong> rule out a shorter program that reuses a value.</p>
+
+<div class="note">
+<span class="lbl">This was found the hard way, by the two methods disagreeing</span>
+Enumeration reported that no <code>is_pow2</code> program of length &le; 3 existed. An agent then
+found one:
+<pre>t0 = sub x, 1
+t1 = xor x, t0
+t2 = ult t0, t1</pre>
+Three instructions, verified on all 256 inputs, using only operations and constants
+<em>inside</em> the space enumeration had searched. The claim was false as originally stated.
+<p style="margin:.6rem 0 0">The cause: <code>t0</code> is used twice. Written without reuse the
+same computation needs four instructions, so the enumerator filed it at level 4 and never
+considered it at level 3 &mdash; while reporting level 3 as empty.</p>
+<p style="margin:.6rem 0 0">This is exactly why the project runs both methods. Enumeration alone
+would have published a false impossibility claim with complete confidence. Agent search alone
+would have found a good sequence with no idea whether it was optimal. Each caught what the other
+could not.</p>
+</div>
+
+<h2>Scoreboard</h2>
+<div class="scroll">
+<table>
+<caption>Enumeration is exhaustive over 14 operations and a 12-element constant set, both listed below.</caption>
+<tr><th>Target</th><th>Enumeration</th><th>Result</th><th>Agent search</th><th>Program</th></tr>
+<tr><td><strong>abs</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-proved">optimal</span></td><td>3 instructions, minimal among tree-shaped</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = sar x, 6 ; t1 = or 1, t0 ; t2 = mul x, t1 ; ret t2</td></tr>
+<tr><td><strong>avg_ceil</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>avg_floor</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>clamp_to_15</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>4 instr<br><span class='mono'>t0 = ult x, 16 ; t1 = sub t0, 1 ; t2 = or x, t1 ; t3 = and t2, 15 ; ret t3</span></td><td class='mono'></td></tr>
+<tr><td><strong>clear_lowest</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-proved">optimal</span></td><td>2 instructions, minimal among tree-shaped</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = add x, 255 ; t1 = and x, t0 ; ret t1</td></tr>
+<tr><td><strong>clz</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>12 instr<br><span class='mono'>t0 = neg x ; t1 = and x, t0 ; t2 = ult t1, 16 ; t3 = and t1, 204 ; t4 = eq t3, 0 ; t5 = not t1 ; t6 = mul t5, 85 ; t7 = shr t6, 6 ; t8 = add t2, t2 ; t9 = add t8, t4 ; t10 = add t9, t9 ; t11 = add t10, t7 ; ret t11</span></td><td class='mono'></td></tr>
+<tr><td><strong>ctz</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>12 instr<br><span class='mono'>t0 = not x ; t1 = sub x, 1 ; t2 = and t0, t1 ; t3 = shr t2, 1 ; t4 = and t3, 85 ; t5 = sub t2, t4 ; t6 = and t5, 51 ; t7 = shr t5, 2 ; t8 = and t7, 51 ; t9 = add t6, t8 ; t10 = mul t9, 17 ; t11 = shr t10, 4 ; ret t11</span></td><td class='mono'></td></tr>
+<tr><td><strong>div3</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>7 instr<br><span class='mono'>t0 = mul x, 171 ; t1 = sub t0, 86 ; t2 = ult t1, 85 ; t3 = ult t1, 170 ; t4 = add t2, t3 ; t5 = mul t4, 85 ; t6 = add t0, t5 ; ret t6</span></td><td class='mono'></td></tr>
+<tr><td><strong>div5</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>9 instr<br><span class='mono'>t0 = shr x, 4 ; t1 = and x, 15 ; t2 = add t0, t1 ; t3 = mul t2, 6 ; t4 = shr t2, 1 ; t5 = add t3, t4 ; t6 = shr t5, 5 ; t7 = mul t0, 3 ; t8 = add t7, t6 ; ret t8</span></td><td class='mono'></td></tr>
+<tr><td><strong>exactly_one_of_low3</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>3 instr<br><span class='mono'>t0 = xor x, 6 ; t1 = mul t0, 96 ; t2 = slt t1, 224 ; ret t2</span></td><td class='mono'></td></tr>
+<tr><td><strong>gray_decode</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>6 instr<br><span class='mono'>t0 = shr x, 1 ; t1 = xor x, t0 ; t2 = shr t1, 2 ; t3 = xor t1, t2 ; t4 = shr t3, 4 ; t5 = xor t3, t4 ; ret t5</span></td><td class='mono'></td></tr>
+<tr><td><strong>gray_encode</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-proved">optimal</span></td><td>2 instructions, minimal among tree-shaped</td><td>2 instr<br><span class='mono'>t0 = shr x, 1 ; t1 = xor x, t0 ; ret t1</span></td><td class='mono'>t0 = shr x, 1 ; t1 = xor x, t0 ; ret t1</td></tr>
+<tr><td><strong>is_mult_of_5</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>2 instr<br><span class='mono'>t0 = mul x, 205 ; t1 = ult t0, 52 ; ret t1</span></td><td class='mono'></td></tr>
+<tr><td><strong>is_pow2</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>3 instr<br><span class='mono'>t0 = sub x, 1 ; t1 = xor x, t0 ; t2 = ult t0, t1 ; ret t2</span></td><td class='mono'></td></tr>
+<tr><td><strong>isolate_lowest</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-proved">optimal</span></td><td>2 instructions, minimal among tree-shaped</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = sub 0, x ; t1 = and x, t0 ; ret t1</td></tr>
+<tr><td><strong>max</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>min</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>mod3</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>5 instr<br><span class='mono'>t0 = mul x, 171 ; t1 = add t0, 170 ; t2 = ult t1, 170 ; t3 = ult t1, 85 ; t4 = add t2, t3 ; ret t4</span></td><td class='mono'></td></tr>
+<tr><td><strong>mod5</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td>5 instr<br><span class='mono'>t0 = not x ; t1 = mul t0, 205 ; t2 = ult t0, t1 ; t3 = shr t1, 6 ; t4 = add t3, t2 ; ret t4</span></td><td class='mono'></td></tr>
+<tr><td><strong>nibble_max</strong><br><span class='mono' style='color:var(--muted)'>obscure</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>parity</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>popcount</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>reverse_bits</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>sat_add_u</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>sat_sub_u</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-proved">optimal</span></td><td>3 instructions, minimal among tree-shaped<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = sub x, y ; t1 = ult y, x ; t2 = mul t0, t1 ; ret t2</td></tr>
+<tr><td><strong>sign</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-proved">optimal</span></td><td>3 instructions, minimal among tree-shaped</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = slt 0, x ; t1 = sar x, 7 ; t2 = add t0, t1 ; ret t2</td></tr>
+<tr><td><strong>swap_halves</strong><br><span class='mono' style='color:var(--muted)'>medium</span></td><td><span class="tag t-proved">optimal</span></td><td>3 instructions, minimal among tree-shaped</td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'>t0 = shl x, 4 ; t1 = shr x, 4 ; t2 = add t0, t1 ; ret t2</td></tr>
+<tr><td><strong>umax</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+<tr><td><strong>umin</strong><br><span class='mono' style='color:var(--muted)'>calibration</span></td><td><span class="tag t-none">floor</span></td><td>no tree-shaped program of length &le; 3<br><span class='mono' style='color:var(--muted)'>enumerated at w=4</span></td><td><span style='color:var(--muted)'>&mdash;</span></td><td class='mono'></td></tr>
+</table>
+</div>
+
+
+<h2>Agent search</h2>
+<p>Fourteen agents each ran their own repair loop against the same oracle: propose a candidate,
+run it, read the counterexample, fix the specific defect, repeat. Twelve returned a result;
+two stalled and were stopped. Each agent tested between 15 and 33 candidates.</p>
+<p>Every returned sequence was then <strong>re-verified from scratch in a clean process</strong>,
+because an agent's own claim that it passed is not evidence. All twelve survived; none were
+rejected, and none misreported their own instruction count.</p>
+<div class="scroll"><table>
+<caption>Shortest verified sequence per target. These are upper bounds &mdash; found, not proved minimal.</caption>
+<tr><th>Target</th><th>Instr</th><th>Depth</th><th>Weighted</th><th>Candidates tried</th><th>Program</th></tr>
+<tr><td><strong>clamp_to_15</strong></td><td>4</td><td>4</td><td>4</td><td>21</td><td class='mono' style='font-size:.75rem'>t0 = ult x, 16 ; t1 = sub t0, 1 ; t2 = or x, t1 ; t3 = and t2, 15 ; ret t3</td></tr>
+<tr><td><strong>clz</strong></td><td>12</td><td>7</td><td>14</td><td>18</td><td class='mono' style='font-size:.75rem'>t0 = neg x ; t1 = and x, t0 ; t2 = ult t1, 16 ; t3 = and t1, 204 ; t4 = eq t3, 0 ; t5 = not t1 ; t6 = mul t5, 85 ; t7 = shr t6, 6 ; t8 = add t2, t2 ; t9 = add t8, t4 ; t10 = add t9, t9 ; t11 = add t10, t7 ; ret t11</td></tr>
+<tr><td><strong>ctz</strong></td><td>12</td><td>10</td><td>14</td><td>18</td><td class='mono' style='font-size:.75rem'>t0 = not x ; t1 = sub x, 1 ; t2 = and t0, t1 ; t3 = shr t2, 1 ; t4 = and t3, 85 ; t5 = sub t2, t4 ; t6 = and t5, 51 ; t7 = shr t5, 2 ; t8 = and t7, 51 ; t9 = add t6, t8 ; t10 = mul t9, 17 ; t11 = shr t10, 4 ; ret t11</td></tr>
+<tr><td><strong>div3</strong></td><td>7</td><td>6</td><td>11</td><td>17</td><td class='mono' style='font-size:.75rem'>t0 = mul x, 171 ; t1 = sub t0, 86 ; t2 = ult t1, 85 ; t3 = ult t1, 170 ; t4 = add t2, t3 ; t5 = mul t4, 85 ; t6 = add t0, t5 ; ret t6</td></tr>
+<tr><td><strong>div5</strong></td><td>9</td><td>6</td><td>13</td><td>15</td><td class='mono' style='font-size:.75rem'>t0 = shr x, 4 ; t1 = and x, 15 ; t2 = add t0, t1 ; t3 = mul t2, 6 ; t4 = shr t2, 1 ; t5 = add t3, t4 ; t6 = shr t5, 5 ; t7 = mul t0, 3 ; t8 = add t7, t6 ; ret t8</td></tr>
+<tr><td><strong>exactly_one_of_low3</strong></td><td>3</td><td>3</td><td>5</td><td>20</td><td class='mono' style='font-size:.75rem'>t0 = xor x, 6 ; t1 = mul t0, 96 ; t2 = slt t1, 224 ; ret t2</td></tr>
+<tr><td><strong>gray_decode</strong></td><td>6</td><td>6</td><td>6</td><td>27</td><td class='mono' style='font-size:.75rem'>t0 = shr x, 1 ; t1 = xor x, t0 ; t2 = shr t1, 2 ; t3 = xor t1, t2 ; t4 = shr t3, 4 ; t5 = xor t3, t4 ; ret t5</td></tr>
+<tr><td><strong>gray_encode</strong></td><td>2</td><td>2</td><td>2</td><td>27</td><td class='mono' style='font-size:.75rem'>t0 = shr x, 1 ; t1 = xor x, t0 ; ret t1</td></tr>
+<tr><td><strong>is_mult_of_5</strong></td><td>2</td><td>2</td><td>4</td><td>33</td><td class='mono' style='font-size:.75rem'>t0 = mul x, 205 ; t1 = ult t0, 52 ; ret t1</td></tr>
+<tr><td><strong>is_pow2</strong></td><td>3</td><td>3</td><td>3</td><td>27</td><td class='mono' style='font-size:.75rem'>t0 = sub x, 1 ; t1 = xor x, t0 ; t2 = ult t0, t1 ; ret t2</td></tr>
+<tr><td><strong>mod3</strong></td><td>5</td><td>4</td><td>7</td><td>26</td><td class='mono' style='font-size:.75rem'>t0 = mul x, 171 ; t1 = add t0, 170 ; t2 = ult t1, 170 ; t3 = ult t1, 85 ; t4 = add t2, t3 ; ret t4</td></tr>
+<tr><td><strong>mod5</strong></td><td>5</td><td>4</td><td>7</td><td>17</td><td class='mono' style='font-size:.75rem'>t0 = not x ; t1 = mul t0, 205 ; t2 = ult t0, t1 ; t3 = shr t1, 6 ; t4 = add t3, t2 ; ret t4</td></tr>
+</table></div>
+
+<h2>What the enumeration was allowed to use</h2>
+<p>Operations: <code>add, sub, mul, and, or, xor, slt, ult, eq, shl, shr, sar, not, neg</code></p>
+<p>Constants: <code>0, 1, 2, 3, 4, 5, 6, 7, 8, 128, 254, 255</code></p>
+<p>Every optimality claim on this page is relative to exactly this set. A program using a
+constant outside it, or an operation outside it, is not ruled out by these proofs. Shift counts
+must be literals in range, which removes undefined shift behaviour from the language entirely
+rather than merely handling it.</p>
+
+<h2>Honest limits</h2>
+<ul>
+<li><strong>Enumeration covers tree-shaped programs only</strong>, as described above. This is
+the most important limit on this page and it weakens every impossibility claim.</li>
+<li>Two-input targets were enumerated at <strong>4 bits</strong>, not 8. A two-input domain at
+8 bits needs 65,536 entries per stored vector and hundreds of thousands of vectors, which does
+not fit in memory. Those optimality claims are stated for 4 bits and are <em>not</em> promoted
+to 8; any program found is separately re-checked at 8 bits.</li>
+<li>Immediate constants are free as a second operand. That models a machine with a full-width
+immediate field, which is realistic at 8 and 16 bits but would need re-examining at 32.</li>
+<li>Enumeration finds the first program of minimal <em>instruction count</em>. It does not
+minimise the weighted cost, so a listed program may use a multiply where a cheaper equal-length
+alternative exists.</li>
+<li>Nothing here has been compared against published sequences yet. Until that audit runs, no
+claim of beating any state of the art is made or implied.</li>
+</ul>
+
+<footer><p>Generated by the Superoptimizer Foundry harness. Every sequence is re-checkable
+by running <code>verify.py</code> against the target.</p></footer>
+</div></body></html>

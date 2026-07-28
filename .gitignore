@@ -1,0 +1,5 @@
+# scratch and exploratory scripts (mine and the agents'), kept on disk but not committed
+_*.py
+__pycache__/
+*.pyc
+az_chain*.py
